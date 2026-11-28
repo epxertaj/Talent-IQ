@@ -1,0 +1,25 @@
+# Self-hosted code-execution sandbox (Piston).
+# Piston isolates every submission with Linux namespaces, chroot, unprivileged users and cgroups
+# (via isolate), with networking disabled by default. It needs `privileged: true` to do that.
+#
+#   docker compose up -d
+#   node backend/scripts/install-runtimes.js     # one time: installs Node, Python and Java
+services:
+  piston:
+    image: ghcr.io/engineer-man/piston
+    container_name: talent_iq_piston
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "2000:2000"
+    volumes:
+      - ./data/piston/packages:/piston/packages
+    tmpfs:
+      - /tmp:exec
+    environment:
+      # Java starts a JVM and compiles in the run stage, so the 3s defaults are too tight
+      PISTON_RUN_TIMEOUT: "10000"
+      PISTON_RUN_CPU_TIME: "10000"
+      # the JVM spawns many threads; the default of 64 processes can be too low
+      PISTON_MAX_PROCESS_COUNT: "256"
+      PISTON_DISABLE_NETWORKING: "true"
